@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>釣りカレンダー</title>
+<meta name="description" content="船釣り用の月間カレンダー。月齢のイラストと潮回り、釣行の予定とメモ、前回からの日数を表示する。">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b6aa8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="釣りカレンダー">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon.svg">
+<style>
+:root{--bg:#f6f8fb;--card:#fff;--text:#1d2733;--sub:#6b7785;--line:#dde3ea;--spring:#e3f1fb;--springtx:#0b6aa8;--today:#ff7a45;--sat:#2a6fc9;--sun:#d9363e;--ink:#1d2733;--inkt:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10151c;--card:#18202a;--text:#e8edf3;--sub:#93a0ae;--line:#2a3441;--spring:#173247;--springtx:#7cc4f5;--ink:#e8edf3;--inkt:#10151c}}
+html{color-scheme:light dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overscroll-behavior:none}
+body{height:100vh;height:100dvh;background:var(--bg);color:var(--text);font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0px) 4px env(safe-area-inset-bottom,0px)}
+button{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:10px}
+.top{display:flex;align-items:center;gap:6px;padding:4px 0}
+.top .ym{flex:1;text-align:center;font-size:17px;font-weight:700}
+.ib{min-width:40px;min-height:38px;font-size:18px;padding:0 6px}
+.sb{min-height:38px;padding:0 10px;font-size:13px}
+.mkb.on{background:var(--spring);color:var(--springtx);border-color:var(--springtx);font-weight:700}
+.ver{font-size:10px;color:var(--sub)}
+.dow{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.dow div{text-align:center;font-size:12px;color:var(--sub);padding:2px 0}
+#gw{flex:1;min-height:0;position:relative}
+#grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:2px;height:100%}
+.c{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;overflow:hidden;background:var(--card);border:1px solid var(--line);border-radius:8px;padding-top:14px;touch-action:manipulation}
+.c.sp{background:var(--spring)}
+.c.td{border:2px solid var(--today)}
+.c.sl{box-shadow:0 0 0 2px var(--text) inset}
+.c.em{background:transparent;border-color:transparent}
+.dn{position:absolute;top:2px;left:4px;font-size:14px;font-weight:700}
+.c.sa .dn{color:var(--sat)}.c.su .dn{color:var(--sun)}
+.mk{position:absolute;top:1px;right:2px;line-height:0}
+.mk svg{width:30px;height:30px}
+.c svg.mn{width:64%;max-width:46px;height:auto;display:block}
+svg.md{width:38px;height:38px;display:block}
+.tl{font-size:12px;color:var(--sub);line-height:1.2}
+.c.sp .tl{color:var(--springtx);font-weight:700}
+.bd{font-size:12px;line-height:1.35;padding:0 6px;border-radius:8px;background:var(--ink);color:var(--inkt)}
+#detail{display:flex;gap:10px;align-items:flex-start;margin:4px 0 2px;padding:6px 10px;border:1px solid var(--line);border-radius:12px;background:var(--card);min-height:52px}
+#detail .t1{font-size:15px;font-weight:700}
+#detail .t2{font-size:12px;color:var(--sub);margin-top:2px}
+#detail .pl{font-size:14px;font-weight:700;margin-top:3px}
+#detail .pm{font-size:13px;white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin-top:2px}
+#pop{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%) scale(.9);opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;display:flex;align-items:center;z-index:5;width:max-content;max-width:96%}
+#pop.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.bub{position:relative;background:var(--ink);color:var(--inkt);border-radius:18px;padding:12px 18px;margin-left:10px;text-align:center;min-width:0}
+.bub:before{content:"";position:absolute;left:-9px;top:50%;margin-top:-8px;border:8px solid transparent;border-right:10px solid var(--ink);border-left:0}
+.bub b{display:block;font-size:20px}
+.bub span{display:block;font-size:14px;margin-top:4px}
+.bub span.mm{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap;text-align:left;max-width:220px}
+#ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;overflow:hidden}
+#box{width:min(92%,420px);margin:calc(env(safe-area-inset-top,0px) + 5vh) auto 0;max-height:84vh;max-height:84dvh;overflow-y:auto;background:var(--card);border-radius:16px;padding:16px;-webkit-user-select:text;user-select:text}
+#box h3{font-size:16px;margin:0 0 8px}
+#box label{display:block;font-size:13px;color:var(--sub);margin:10px 0 4px}
+#box input,#box textarea{width:100%;padding:8px 10px;font-size:16px;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:10px;font-family:inherit}
+#box input{min-height:42px}
+#box textarea{min-height:140px;resize:vertical;line-height:1.5}
+#box ol{margin:8px 0 0;padding-left:22px;font-size:15px;line-height:1.9}
+.ch{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:16px;margin:6px 6px 0 0;overflow:hidden}
+.ch.on{background:var(--spring);border-color:var(--springtx)}
+.ch button{border:0;border-radius:0;background:transparent;min-height:38px;padding:0 12px;font-size:14px}
+.ch button.x{padding:0 10px;color:var(--sub);border-left:1px solid var(--line)}
+.mks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.mkb{min-height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px}
+.mkb svg{width:42px;height:42px}
+.act{display:flex;gap:8px;margin-top:14px}
+.act button{flex:1;min-height:46px;font-size:15px}
+.act .pri{background:var(--springtx);color:#fff;border-color:var(--springtx);font-weight:700}
+</style>
+</head>
+<body>
+<div class="top"><button class="ib" id="prev" aria-label="前の月">‹</button><span class="ym" id="ym"></span><button class="ib" id="next" aria-label="次の月">›</button><button class="sb" id="home">ホーム画面に追加</button></div>
+<div class="dow" id="dow"></div>
+<div id="gw"><div id="grid"></div><div id="pop" role="status"></div></div>
+<div id="detail"></div>
+<div id="ov"><div id="box"></div></div>
+<script>
+var VER='v1.2',P=29.530588853,W=['月','火','水','木','金','土','日'],SK='tsuri-v1',DEFB=['海桜丸','栄正丸'];
+var plans={},boats=DEFB.slice(),ek=null,form={boat:'',memo:'',mark:'fish'},canSave=true;
+function load(){try{var raw=localStorage.getItem(SK);if(raw){var j=JSON.parse(raw);plans=j.plans||{};if(j.boats)boats=j.boats}}catch(e){canSave=false}}
+function save(){if(!canSave)return;try{localStorage.setItem(SK,JSON.stringify({plans:plans,boats:boats}))}catch(e){}}
+load();
+var n0=new Date();var cur=new Date(n0.getFullYear(),n0.getMonth(),1);var sel=new Date(n0.getFullYear(),n0.getMonth(),n0.getDate());
+function $(i){return document.getElementById(i)}
+function pad(n){return(n<10?'0':'')+n}
+function key(y,m,d){return y+'-'+pad(m+1)+'-'+pad(d)}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function age(y,m,d){var jd=Date.UTC(y,m,d,3,0,0)/86400000+2440587.5;return(((jd-2451550.1)%P)+P)%P}
+function tide(a){var s=a%(P/2);if(s<2||s>=12.77)return'大潮';if(s<5||(s>=10&&s<12.77))return'中潮';if(s<8)return'小潮';if(s<9)return'長潮';return'若潮'}
+function moon(a,cls){var p=a/P,k=Math.cos(2*Math.PI*p),rx=(12*Math.abs(k)).toFixed(2),sw=k>0?0:1,tr=p<0.5?'':' transform="translate(28,0) scale(-1,1)"';
+return'<svg class="'+cls+'" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="12" fill="#0b0b0b" stroke="#888" stroke-width="0.5"/><path d="M14 2A12 12 0 0 1 14 26A'+rx+' 12 0 0 '+sw+' 14 2Z" fill="#F3D46E"'+tr+'/></svg>'}
+var PAL={squid:{b:'#FF9DB5',d:'#E86B8F'},octo:{b:'#FF9F6B',d:'#E8704A'},fish:{b:'#6FB7E9',d:'#3F8FD0'}};
+var FILLS={
+squid:[['M32 4C44 12 46 30 40 42L24 42C18 30 20 12 32 4Z','b'],['M32 4L12 22L24 26Z','d'],['M32 4L52 22L40 26Z','d']],
+octo:[['M32 8C47 8 52 20 50 30C48 38 42 42 32 42C22 42 16 38 14 30C12 20 17 8 32 8Z','b']],
+fish:[['M46 30L62 16Q57 30 62 44Z','d'],['M24 16Q32 3 42 16Z','d'],['M30 14C48 14 52 24 50 30C48 38 40 46 28 46C14 46 8 36 8 30C8 22 16 14 30 14Z','b']]
+};
+var LINES={
+squid:[['M27 42Q24 52 27 58',4.5],['M31 42Q30 54 31 59',4.5],['M35 42Q36 54 35 59',4.5],['M39 42Q42 52 38 58',4.5]],
+octo:[['M17 38Q8 48 14 57',6],['M25 42Q20 54 27 59',6],['M33 42Q33 55 33 59',6],['M41 42Q46 54 38 59',6],['M48 38Q57 48 50 57',6]],
+fish:[]
+};
+var HL={squid:[28,17,3.5,8,-12],octo:[24,16,7,3.6,-25],fish:[22,22,8,3,-12]};
+var FACE={
+squid:{eyes:[[26,31],[38,31]],cheeks:[[21,37],[43,37]],mouth:'M30 37Q32 39.5 34 37'},
+octo:{eyes:[[25,28],[39,28]],cheeks:[[19,34],[45,34]],mouth:'M29.5 34Q32 37 34.5 34'},
+fish:{eyes:[[17,27]],cheeks:[[21,36]],mouth:'M9 32Q11 35 14 33'}
+};
+function mk(a){var C=PAL[a]||PAL.fish,o='';a=PAL[a]?a:'fish';
+o+='<ellipse cx="32" cy="61" rx="17" ry="2.4" fill="#000" opacity="0.12"/>';
+LINES[a].forEach(function(l){o+='<path d="'+l[0]+'" stroke="#fff" stroke-width="'+(l[1]+6)+'" stroke-linecap="round" fill="none"/>'});
+FILLS[a].forEach(function(f){o+='<path d="'+f[0]+'" fill="#fff" stroke="#fff" stroke-width="7" stroke-linejoin="round"/>'});
+LINES[a].forEach(function(l){o+='<path d="'+l[0]+'" stroke="'+C.b+'" stroke-width="'+l[1]+'" stroke-linecap="round" fill="none"/>'});
+FILLS[a].forEach(function(f){o+='<path d="'+f[0]+'" fill="'+(f[1]==='d'?C.d:C.b)+'"/>'});
+var h=HL[a];
+o+='<ellipse cx="'+h[0]+'" cy="'+h[1]+'" rx="'+h[2]+'" ry="'+h[3]+'" fill="#fff" opacity="0.6" transform="rotate('+h[4]+' '+h[0]+' '+h[1]+')"/>';
+var F=FACE[a];
+F.cheeks.forEach(function(c){o+='<ellipse cx="'+c[0]+'" cy="'+c[1]+'" rx="3.4" ry="2.1" fill="#FF7F9E" opacity="0.5"/>'});
+F.eyes.forEach(function(e){o+='<circle cx="'+e[0]+'" cy="'+e[1]+'" r="4.2" fill="#2a2a3a"/><circle cx="'+(e[0]-1.4)+'" cy="'+(e[1]-1.5)+'" r="1.6" fill="#fff"/><circle cx="'+(e[0]+1.3)+'" cy="'+(e[1]+1.3)+'" r="0.8" fill="#fff"/>'});
+o+='<path d="'+F.mouth+'" stroke="#2a2a3a" stroke-width="1.5" stroke-linecap="round" fill="none"/>';
+return'<svg viewBox="0 0 64 64" aria-hidden="true">'+o+'</svg>'}
+function bigfish(){return'<svg width="68" height="48" viewBox="0 0 40 28" aria-hidden="true"><path d="M13 14L2 5L3 14L2 23Z" fill="#4C9ED8"/><path d="M19 6Q24 -1 30 6Z" fill="#4C9ED8"/><ellipse cx="24" cy="14" rx="14" ry="10" fill="#6FB7E9"/><ellipse cx="24" cy="18" rx="9" ry="5" fill="#A9D8F5"/><circle cx="31" cy="12" r="3.2" fill="#fff"/><circle cx="31.8" cy="12.2" r="1.7" fill="#222"/><circle cx="32.4" cy="11.4" r="0.6" fill="#fff"/><circle cx="29" cy="17" r="2" fill="#F7A8B8"/><path d="M35 16Q37 17.5 38 16" stroke="#222" stroke-width="1" fill="none" stroke-linecap="round"/></svg>'}
+var MN={squid:'イカ',octo:'タコ',fish:'魚'};
+function dn(k){var p=k.split('-');return Date.UTC(+p[0],+p[1]-1,+p[2])/86400000}
+function gaps(){var ks=Object.keys(plans).sort(),g={};for(var i=1;i<ks.length;i++)g[ks[i]]=dn(ks[i])-dn(ks[i-1]);return g}
+function since(k){var t=dn(k),best=null,ks=Object.keys(plans);for(var i=0;i<ks.length;i++){var v=dn(ks[i]);if(v<t&&(best===null||v>best))best=v}return best===null?null:t-best}
+function same(a,b){return a.getTime()===b.getTime()}
+var pt=null;
+function hidePop(){clearTimeout(pt);$('pop').className=''}
+function showPop(y,m,d){var k=key(y,m,d),n=since(k),pl=plans[k],p=$('pop');clearTimeout(pt);
+if(n===null&&!pl){p.className='';return}
+var t1=n!==null?'前回から'+n+'日ぶり！':esc(pl.boat||'予定あり'),t2='';
+if(pl){if(n!==null&&pl.boat)t2+='<span>'+esc(pl.boat)+'</span>';if(pl.memo)t2+='<span class="mm">'+esc(pl.memo)+'</span>'}else t2='<span>予定入れちゃう？</span>';
+p.innerHTML=bigfish()+'<div class="bub"><b>'+t1+'</b>'+t2+'</div>';
+p.className='on';pt=setTimeout(function(){p.className=''},pl&&pl.memo?4200:2300)}
+function render(){
+var y=cur.getFullYear(),m=cur.getMonth(),G=gaps();
+$('ym').textContent=y+'年'+(m+1)+'月';
+var lead=(cur.getDay()+6)%7,days=new Date(y,m+1,0).getDate(),now=new Date();now=new Date(now.getFullYear(),now.getMonth(),now.getDate());var h='';
+for(var i=0;i<lead;i++)h+='<div class="c em"></div>';
+for(var d=1;d<=days;d++){var dt=new Date(y,m,d),dw=(dt.getDay()+6)%7,a=age(y,m,d),t=tide(a),k=key(y,m,d),pl=plans[k];
+h+='<div class="c'+(t==='大潮'?' sp':'')+(same(dt,now)?' td':'')+(same(dt,sel)?' sl':'')+(dw===5?' sa':'')+(dw===6?' su':'')+'" data-d="'+d+'"><span class="dn">'+d+'</span>'+(pl?'<span class="mk">'+mk(pl.mark)+'</span>':'')+moon(a,'mn')+'<div class="tl">'+t+'</div>'+(pl&&G[k]!==undefined?'<span class="bd">'+G[k]+'日</span>':'')+'</div>'}
+$('grid').innerHTML=h;
+var s=sel,a2=age(s.getFullYear(),s.getMonth(),s.getDate()),sk=key(s.getFullYear(),s.getMonth(),s.getDate()),sp=plans[sk];
+$('detail').innerHTML='<div style="flex:none;line-height:0">'+moon(a2,'md')+'</div><div style="flex:1;min-width:0"><div class="t1">'+(s.getMonth()+1)+'月'+s.getDate()+'日('+W[(s.getDay()+6)%7]+')</div><div class="t2">月齢 '+a2.toFixed(1)+' ・ '+tide(a2)+'</div>'+(sp?'<div class="pl">'+esc(sp.boat||'船の名前なし')+'</div>'+(sp.memo?'<div class="pm">'+esc(sp.memo)+'</div>':''):'')+'</div>'+(sp?'<div style="width:36px;flex:none;line-height:0">'+mk(sp.mark)+'</div>':'')+'<span class="ver">'+VER+'</span>'}
+function chips(list,cv){return list.map(function(v,i){return'<span class="ch'+(v===cv?' on':'')+'"><button data-a="cb" data-i="'+i+'">'+esc(v)+'</button><button class="x" data-a="xb" data-i="'+i+'" aria-label="候補から消す">×</button></span>'}).join('')}
+function rform(){
+var dd=ek.split('-'),ex=!!plans[ek];
+$('ov').style.display='block';
+$('box').innerHTML='<h3>'+(+dd[1])+'月'+(+dd[2])+'日の予定</h3>'+
+'<label>船の名前</label><input id="fb" value="'+esc(form.boat)+'" placeholder="新しい船は打ち込む"><div>'+chips(boats,form.boat)+'</div>'+
+'<label>メモ</label><textarea id="fm" placeholder="集合時間、釣る魚、持ち物など">'+esc(form.memo)+'</textarea>'+
+'<label>マーク</label><div class="mks">'+['squid','octo','fish'].map(function(t){return'<button class="mkb'+(form.mark===t?' on':'')+'" data-a="m" data-t="'+t+'">'+mk(t)+MN[t]+'</button>'}).join('')+'</div>'+
+'<div class="act"><button class="pri" data-a="save">保存</button>'+(ex?'<button data-a="del">予定を消す</button>':'')+'<button data-a="cancel">閉じる</button></div>';
+$('fb').oninput=function(){form.boat=this.value};
+$('fm').oninput=function(){form.memo=this.value}}
+function closeF(){ek=null;$('ov').style.display='none';render()}
+function openF(d){hidePop();var k=key(cur.getFullYear(),cur.getMonth(),d);ek=k;sel=new Date(cur.getFullYear(),cur.getMonth(),d);var p=plans[k];form=p?{boat:p.boat||'',memo:p.memo||'',mark:p.mark||'fish'}:{boat:'',memo:'',mark:'fish'};render();rform();$('box').scrollTop=0}
+$('box').onclick=function(e){var b=e.target.closest('button');if(!b)return;var a=b.dataset.a,i=+b.dataset.i;
+if(a==='cb'){form.boat=boats[i];rform()}
+else if(a==='xb'){boats.splice(i,1);save();rform()}
+else if(a==='m'){form.mark=b.dataset.t;rform()}
+else if(a==='save'){var bo=form.boat.trim();plans[ek]={boat:bo,memo:form.memo.trim(),mark:form.mark};if(bo&&boats.indexOf(bo)<0)boats.push(bo);save();closeF()}
+else if(a==='del'){delete plans[ek];save();closeF()}
+else if(a==='cancel'||a==='gc'){closeF()}};
+function isStandalone(){return window.navigator.standalone===true||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)}
+if(isStandalone())$('home').style.display='none';
+$('home').onclick=function(){hidePop();$('ov').style.display='block';
+$('box').innerHTML='<h3>ホーム画面に追加するには</h3><div style="font-size:14px;color:var(--sub)">Safariで開いた画面で、次の順に操作します。</div><ol><li>画面の下(または上)の共有ボタン(四角から矢印が出ているマーク)をタップ</li><li>メニューの中の「ホーム画面に追加」をタップ</li><li>右上の「追加」をタップ</li></ol><div class="act"><button data-a="gc">閉じる</button></div>'};
+var tm=null,fired=false,sx=0,sy=0,swx=null,swy=0;
+var g=$('grid');
+g.addEventListener('pointerdown',function(e){var c=e.target.closest('.c[data-d]');if(!c)return;fired=false;sx=e.clientX;sy=e.clientY;var d=+c.dataset.d;clearTimeout(tm);tm=setTimeout(function(){fired=true;openF(d)},500)});
+g.addEventListener('pointermove',function(e){if(Math.abs(e.clientX-sx)>10||Math.abs(e.clientY-sy)>10)clearTimeout(tm)});
+['pointerup','pointercancel','pointerleave'].forEach(function(n){g.addEventListener(n,function(){clearTimeout(tm)})});
+g.addEventListener('contextmenu',function(e){e.preventDefault()});
+g.addEventListener('click',function(e){var c=e.target.closest('.c[data-d]');if(!c)return;if(fired){fired=false;return}var d=+c.dataset.d;sel=new Date(cur.getFullYear(),cur.getMonth(),d);render();showPop(cur.getFullYear(),cur.getMonth(),d)});
+g.addEventListener('dblclick',function(e){var c=e.target.closest('.c[data-d]');if(!c)return;clearTimeout(tm);openF(+c.dataset.d)});
+$('gw').addEventListener('touchstart',function(e){swx=e.touches[0].clientX;swy=e.touches[0].clientY},{passive:true});
+$('gw').addEventListener('touchend',function(e){if(swx===null)return;var dx=e.changedTouches[0].clientX-swx,dy=e.changedTouches[0].clientY-swy;swx=null;
+if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.5){clearTimeout(tm);hidePop();cur=new Date(cur.getFullYear(),cur.getMonth()+(dx<0?1:-1),1);render()}});
+$('dow').innerHTML=W.map(function(w){return'<div>'+w+'</div>'}).join('');
+$('prev').onclick=function(){hidePop();cur=new Date(cur.getFullYear(),cur.getMonth()-1,1);render()};
+$('next').onclick=function(){hidePop();cur=new Date(cur.getFullYear(),cur.getMonth()+1,1);render()};
+render();
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(function(r){try{r.update()}catch(e){}}).catch(function(){})})}
+</script>
+</body>
+</html>
